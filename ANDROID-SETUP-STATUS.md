@@ -1,0 +1,121 @@
+# Android Setup Status (handoff)
+
+Last updated: 2026-12-01
+
+## Decisions locked
+- Application ID: `com.cashflow.circle`
+- App display name: `CashFlow Circle`
+- Emulator: installed but kept off; build-only mode chosen to avoid slowing the PC
+- Stack: Kotlin, Jetpack Compose, MVVM + Hilt, Retrofit/OkHttp + kotlinx.serialization,
+  Room, DataStore, Navigation Compose, Coil, WorkManager, BiometricPrompt, FCM + Crashlytics
+- minSdk 26 / targetSdk 36, compileSdk 36
+- API base URL (debug and release): `https://app.cashflow.oyinoost.com.ng/api/v1/` (Retrofit requires trailing `/`)
+- The marketing site remains on `https://cashflow.oyinoost.com.ng`; the Laravel API must be deployed to
+  the `app` subdomain. Until then, `/api/v1/health` on the app host returns 404.
+- App version: `versionCode 2`, `versionName 1.1`
+- UI: dark fintech dashboard theme with mint/lime accents, gradient home balance card, dark auth screen
+
+## Already installed / configured
+- Android Studio 2026.2.2 at `C:\Program Files\Android\Android Studio` (JBR 25.0.4)
+- SDK at `C:\Users\HP\AppData\Local\Android\Sdk`
+- cmdline-tools 19.0, platform-tools 37.0.1, platforms;android-36, build-tools;36.1.0, emulator 37.2.13
+- System image: `system-images;android-36;google_apis;x86_64` (rev 7) at
+  `C:\Users\HP\AppData\Local\Android\Sdk\system-images\android-36\google_apis\x86_64`
+  - SHA1 verified: `c6bf44bdcd885bb902b4ba752d111a073ad7a817`
+  - First extraction was truncated (missing `vendor.img`); re-extracted fully from the same zip.
+- AVD: `cashflow-pixel` (pixel_7) at `C:\Users\HP\.android\avd\cashflow-pixel.avd`
+- all SDK licenses accepted
+- Separate JDK 21 toolchain (needed because bundled JBR is Java 25):
+  `C:\Users\HP\AppData\Local\Android\jdk-21.0.13+9`
+  - Set `JAVA_HOME` to this before Gradle/avdmanager commands.
+- Gradle 8.14.3 installed at `C:\Users\HP\AppData\Local\Android\gradle-8.14.3`
+- `~/.gradle/caches` was deleted to free disk for the emulator; first rebuild will re-download dependencies.
+
+## Completed Android app work
+- Project: `C:\Users\HP\Desktop\cashflow\mobile-android`
+- Generated Gradle wrapper (8.14.3-bin) and all scaffold sources under
+  `app/src/main/java/com/cashflow/circle/`.
+- Build tool versions (pinned for AGP 8.13.2 / compileSdk 36):
+  - AGP 8.13.2, Kotlin 2.2.21, KSP 2.2.21-2.0.5, Hilt 2.57.2
+  - Compose BOM 2025.06.01, activity-compose 1.10.1, lifecycle 2.8.7,
+    navigation-compose 2.8.9, hilt-navigation-compose 1.1.0
+  - Room 2.7.2, DataStore 1.1.7, WorkManager 2.10.4
+- `gradle assembleDebug --no-daemon --console=plain` succeeded (43 tasks).
+- APK: `C:\Users\HP\Desktop\cashflow\mobile-android\app\build\outputs\apk\debug\app-debug.apk`
+- Emulator booted (`emulator-5554`), APK installed, `com.cashflow.circle/.MainActivity` launched and visible.
+- Auth + navigation + API integration implemented (Retrofit/OkHttp, kotlinx.serialization snake_case, Hilt, DataStore token storage, MVVM, Navigation Compose):
+  - Login, 2FA/recovery-code screen, dashboard, sign out, saved-session restore.
+  - `UserDto.username` is nullable because Laravel returns `null` for seeded members.
+  - Verified on device: login → dashboard with token stored; sign out → empty login screen with token cleared; app restart → dashboard restored from saved token.
+- Local SQLite DB migration applied: `2019_12_14_000001_create_personal_access_tokens_table`.
+- Notifications screen implemented: `/notifications` list cached in Room, unread badge on Home,
+  mark-one/read-all actions, offline fallback, and navigation from Home.
+- Wallet screen implemented: `/wallet` summary plus `/wallet/transactions` cached offline, balances,
+  virtual account, pending withdrawal, savings goals, transaction list, and navigation from Home.
+- Circles screens implemented: available/mine list, circle detail, members, rules, payout calendar,
+  join contribution slots, pay from wallet, offline Room cache, and navigation from Home.
+- Non-blocking build warnings:
+  - Unable to strip `libandroidx.graphics.path.so`, `libdatastore_shared_counter.so`
+
+## Stopping point (saved 2026-11-26)
+- No download, build, or BITS job is pending; the temporary system-image zip was deleted after verification.
+- `gradlew assembleDebug --no-daemon --console=plain` succeeded on 2026-11-26 after the Circles screens were added.
+- A physical phone is connected via USB: TECNO KI5k, Android 12, serial `105453737R145229`.
+- APK was installed and launched on that phone; `com.cashflow.circle/.MainActivity` is resumed (PID 10842).
+- Local Laravel API is running on `127.0.0.1:8000` (PID 18556); `/api/v1/health` returns 200.
+- `adb reverse tcp:8000 tcp:8000` is active, so phone `127.0.0.1:8000` reaches the PC API.
+- Demo login verified against local API: `admin@cashflow.com` / `password` returns HTTP 200.
+- No emulator is running; the AVD, system image, and APK persist.
+- Do **not** use `-wipe-data` on next boot (not enough free disk).
+
+## Resume after reboot
+1. Open PowerShell in `C:\Users\HP\Desktop\cashflow\mobile-android`.
+2. Build without starting the emulator:
+   ```powershell
+   $env:JAVA_HOME = 'C:\Users\HP\AppData\Local\Android\jdk-21.0.13+9'
+   & '.\gradlew.bat' assembleDebug --no-daemon --console=plain
+   ```
+3. Install/launch on the connected phone (the app uses the production API host):
+   ```powershell
+   $adb = 'C:\Users\HP\AppData\Local\Android\Sdk\platform-tools\adb.exe'
+   & $adb install -r C:\Users\HP\Desktop\cashflow\mobile-android\app\build\outputs\apk\debug\app-debug.apk
+   & $adb shell monkey -p com.cashflow.circle -c android.intent.category.LAUNCHER 1
+   ```
+   For local API testing, temporarily point `API_BASE_URL` in `app/build.gradle.kts` back to
+   `http://127.0.0.1:8000/api/v1/` and run `adb reverse tcp:8000 tcp:8000`.
+4. Only boot the AVD if explicitly requested:
+   ```powershell
+   $env:JAVA_HOME = 'C:\Users\HP\AppData\Local\Android\jdk-21.0.13+9'
+   $emu = 'C:\Users\HP\AppData\Local\Android\Sdk\emulator\emulator.exe'
+   $adb = 'C:\Users\HP\AppData\Local\Android\Sdk\platform-tools\adb.exe'
+   Start-Process -FilePath $emu -ArgumentList @('-avd','cashflow-pixel','-no-snapshot-load') -WindowStyle Hidden
+   & $adb wait-for-device
+   while ((& $adb shell getprop sys.boot_completed 2>$null).Trim() -ne '1') { Start-Sleep -Seconds 10 }
+   & $adb shell monkey -p com.cashflow.circle -c android.intent.category.LAUNCHER 1
+   ```
+
+## Disk-space notes
+- C: free space is ~1.2 GB after emulator boot and app install.
+- The emulator requires ~7.4 GB free when creating/wiping the userdata partition;
+  avoid `-wipe-data` unless more space is freed.
+- Do not rely on editing `disk.dataPartition.size` in AVD `config.ini`; emulator resets it to `6442450944` on launch.
+
+## Still open
+- Add `mobile-android/app/google-services.json` from Firebase for package `com.cashflow.circle`.
+- Configure server-side FCM using `FCM_CREDENTIALS_PATH` or `FCM_PROJECT_ID` / `FCM_CLIENT_EMAIL` / `FCM_PRIVATE_KEY`.
+- Deploy Laravel to `app.cashflow.oyinoost.com.ng` and verify `/api/v1/health`.
+- Rebuild the APK after adding Firebase config, install it, and test a notification with the app closed.
+- Crashlytics is not configured; FCM is wired end-to-end in code.
+- Old Downloads installers/ISO and stale partial downloads were deleted with user approval; Gradle cache was also cleared.
+
+## Notification implementation
+- Android receives FCM messages in `data.push.CashFlowMessagingService`.
+- Notification channel `cashflow_alerts_v2` uses high importance, vibration, and a dedicated small icon.
+- Signed-in devices register tokens through `POST /api/v1/push/subscribe`.
+- Laravel sends Android pushes via FCM HTTP v1 (`app/Services/FcmService.php`) and prunes invalid tokens.
+- Web push was updated for `minishlink/web-push` v11 and only initializes when VAPID keys are configured.
+
+## Backend state (context)
+- Laravel API `/api/v1` complete: 49 routes, all controllers/resources done.
+- Sanctum bearer tokens (TTL 60 days, ability `member`; 2FA challenge token 5 min).
+- Full test suite: 175 passing before the Android/FCM changes; rerun after deployment changes.
