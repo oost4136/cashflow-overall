@@ -28,7 +28,8 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"https://app.cashflow.oyinoost.com.ng/api/v1/\"")
+            // Local development API (use `adb reverse tcp:8000 tcp:8000` on a device).
+            buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8000/api/v1/\"")
         }
         release {
             isMinifyEnabled = false
