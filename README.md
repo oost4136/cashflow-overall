@@ -131,7 +131,9 @@ cd mobile-android
 ./gradlew assembleDebug
 ```
 
-The debug and release builds both use the production API host. FCM requires
+The release build uses the production API host; the debug build points at
+`http://127.0.0.1:8000/api/v1/` for local development (use
+`adb reverse tcp:8000 tcp:8000` on a USB device). FCM requires
 `mobile-android/app/google-services.json` plus the server-side `FCM_*` settings above.
 
 ## Documentation
@@ -141,6 +143,8 @@ The debug and release builds both use the production API host. FCM requires
 - [API Routes](docs/03-api-routes.md)
 - [Spec Analysis](docs/04-new-spec-analysis.md)
 - [Deployment Guide](docs/05-deployment-guide.md)
+- [Truehost cPanel Runbook](docs/06-truehost-cpanel-runbook.md)
+- [API Subdomain Deployment](docs/09-api-subdomain-deployment.md)
 - [Android Setup Status](ANDROID-SETUP-STATUS.md)
 
 ## License
