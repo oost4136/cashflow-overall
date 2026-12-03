@@ -1,6 +1,6 @@
 # Android Setup Status (handoff)
 
-Last updated: 2026-12-01
+Last updated: 2026-12-03
 
 ## Decisions locked
 - Application ID: `com.cashflow.circle`
@@ -9,9 +9,9 @@ Last updated: 2026-12-01
 - Stack: Kotlin, Jetpack Compose, MVVM + Hilt, Retrofit/OkHttp + kotlinx.serialization,
   Room, DataStore, Navigation Compose, Coil, WorkManager, BiometricPrompt, FCM + Crashlytics
 - minSdk 26 / targetSdk 36, compileSdk 36
-- API base URL (debug and release): `https://app.cashflow.oyinoost.com.ng/api/v1/` (Retrofit requires trailing `/`)
-- The marketing site remains on `https://cashflow.oyinoost.com.ng`; the Laravel API must be deployed to
-  the `app` subdomain. Until then, `/api/v1/health` on the app host returns 404.
+- API base URL (release): `https://app.cashflow.oyinoost.com.ng/api/v1/` (Retrofit requires trailing `/`)
+- Debug builds use `http://127.0.0.1:8000/api/v1/` with `adb reverse tcp:8000 tcp:8000`.
+- **One install, one database**: `cashflow.oyinoost.com.ng` (web) and `app.cashflow.oyinoost.com.ng` (API) point to the same `public_html/cashflow-app/public` docroot. They share users/wallets/circles.
 - App version: `versionCode 2`, `versionName 1.1`
 - UI: dark fintech dashboard theme with mint/lime accents, gradient home balance card, dark auth screen
 
@@ -57,7 +57,17 @@ Last updated: 2026-12-01
 - Non-blocking build warnings:
   - Unable to strip `libandroidx.graphics.path.so`, `libdatastore_shared_counter.so`
 
-## Stopping point (saved 2026-11-26)
+## Stopping point (updated 2026-12-03)
+- Steps 1 (Android build) and 2 (FCM push) are complete and verified. Step 3 (deployment) is in progress.
+- Deploy bundle: `C:\Users\HP\Desktop\cashflow\cashflow-app-deploy.zip`.
+- The bundle is a full Laravel install with compiled `public/build`, `vendor/`, and a pre-filled
+  `.env.production` (new APP_KEY, Brevo + VAPID keys; DB/admin/FCM placeholders).
+- Production plan: one install at `public_html/cashflow-app`, both hostnames sharing its `public`
+  docroot; old `public_html/cashflow` kept for rollback. See `docs/09-api-subdomain-deployment.md`.
+- The old live web site is verified to be an older deployment: `/api/v1/health` there returns 404.
+- Debug APK on the phone currently points at the local API. Release points at the production host.
+
+## Earlier stopping point (2026-11-26)
 - No download, build, or BITS job is pending; the temporary system-image zip was deleted after verification.
 - `gradlew assembleDebug --no-daemon --console=plain` succeeded on 2026-11-26 after the Circles screens were added.
 - A physical phone is connected via USB: TECNO KI5k, Android 12, serial `105453737R145229`.
@@ -101,11 +111,20 @@ Last updated: 2026-12-01
 - Do not rely on editing `disk.dataPartition.size` in AVD `config.ini`; emulator resets it to `6442450944` on launch.
 
 ## Still open
-- Add `mobile-android/app/google-services.json` from Firebase for package `com.cashflow.circle`.
-- Configure server-side FCM using `FCM_CREDENTIALS_PATH` or `FCM_PROJECT_ID` / `FCM_CLIENT_EMAIL` / `FCM_PRIVATE_KEY`.
-- Deploy Laravel to `app.cashflow.oyinoost.com.ng` and verify `/api/v1/health`.
-- Rebuild the APK after adding Firebase config, install it, and test a notification with the app closed.
+- Deploy the shared install to Truehost (see `docs/09-api-subdomain-deployment.md`) and verify `/api/v1/health`.
+- Point both hostnames at `public_html/cashflow-app/public`, add the FCM key to production `.env`,
+  replace the cron entries, and rebuild a signed release APK.
 - Crashlytics is not configured; FCM is wired end-to-end in code.
+
+## FCM verified (2026-12-02)
+- Firebase project `cashflow-circle`, package `com.cashflow.circle`.
+- `google-services.json` in `mobile-android/app/` (git-ignored).
+- Service account in `storage/firebase-service-account.json` (git-ignored).
+- Android token registered in `push_subscriptions` (`platform=android`) against the admin user.
+- Real push sent via `App\Services\FcmService` with the app backgrounded and observed in
+  `dumpsys notification` on the physical phone (channel `cashflow_alerts_v2`).
+- Fixed: the notification channel is now created at app startup (`CashFlowApp.kt`) so system-displayed
+  background notifications render on the first push.
 - Old Downloads installers/ISO and stale partial downloads were deleted with user approval; Gradle cache was also cleared.
 
 ## Notification implementation
