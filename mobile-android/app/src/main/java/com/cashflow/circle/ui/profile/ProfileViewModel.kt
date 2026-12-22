@@ -322,6 +322,10 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    fun logout() {
+        viewModelScope.launch { authRepository.logout() }
+    }
+
     private fun applyUser(user: UserDto) {
         val preferences = user.notificationPreferences
         _uiState.value = _uiState.value.copy(

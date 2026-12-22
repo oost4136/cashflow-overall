@@ -42,6 +42,13 @@ sealed interface CircleDetailResult {
     data class Failure(val message: String) : CircleDetailResult
 }
 
+sealed interface CircleActionResult {
+    data class Success(val message: String?) : CircleActionResult
+    data object Offline : CircleActionResult
+    data object SignedOut : CircleActionResult
+    data class Failure(val message: String) : CircleActionResult
+}
+
 @Singleton
 class CirclesRepository @Inject constructor(
     private val api: ApiService,
@@ -103,15 +110,20 @@ class CirclesRepository @Inject constructor(
         }
     }
 
-    suspend fun join(circleId: Int, slotsCount: Int = 1): String? = try {
+    suspend fun join(circleId: Int, slotsCount: Int = 1): CircleActionResult = try {
         preferences.accessToken.first()?.let { authInterceptor.token = it }
         val response = api.joinCircle(circleId, JoinCircleRequest(slotsCount = slotsCount))
         refreshCircles()
-        response.message
+        CircleActionResult.Success(response.message ?: "You joined the circle.")
     } catch (error: CancellationException) {
         throw error
+    } catch (error: HttpException) {
+        if (error.code() == 401) CircleActionResult.SignedOut
+        else CircleActionResult.Failure(ApiException.from(error, json).message)
+    } catch (_: IOException) {
+        CircleActionResult.Offline
     } catch (error: Exception) {
-        ApiException.from(error, json).message
+        CircleActionResult.Failure(ApiException.from(error, json).message)
     }
 
     suspend fun pay(circleId: Int): String? = try {

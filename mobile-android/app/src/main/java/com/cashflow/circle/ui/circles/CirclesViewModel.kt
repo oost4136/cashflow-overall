@@ -3,6 +3,7 @@ package com.cashflow.circle.ui.circles
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cashflow.circle.data.repository.AuthRepository
+import com.cashflow.circle.data.repository.CircleActionResult
 import com.cashflow.circle.data.repository.CircleListResult
 import com.cashflow.circle.data.repository.CirclesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -63,8 +64,12 @@ class CirclesViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoading.value = true
             _message.value = null
-            val error = repository.join(circleId)
-            _message.value = error ?: "You joined the circle."
+            when (val result = repository.join(circleId)) {
+                is CircleActionResult.Success -> _message.value = result.message ?: "You joined the circle."
+                CircleActionResult.Offline -> _message.value = "You're offline. Connect to the internet and try again."
+                CircleActionResult.SignedOut -> authRepository.logout()
+                is CircleActionResult.Failure -> _message.value = result.message
+            }
             _isLoading.value = false
         }
     }

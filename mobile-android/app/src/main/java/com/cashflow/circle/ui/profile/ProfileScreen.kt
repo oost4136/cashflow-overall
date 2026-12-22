@@ -216,6 +216,16 @@ fun ProfileScreen(
                     }
                 }
             }
+
+            item {
+                SectionCard("Account") {
+                    Button(
+                        onClick = viewModel::logout,
+                        enabled = !state.isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Log out") }
+                }
+            }
         }
     }
 }
