@@ -48,6 +48,7 @@ mobile-android/.gradle/
 mobile-android/.idea/
 mobile-android/.kotlin/
 mobile-android/local.properties
+mobile-android/keystore.properties
 mobile-android/**/build/
 mobile-android/app/google-services.json
 *.jks

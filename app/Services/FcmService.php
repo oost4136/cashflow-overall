@@ -31,28 +31,32 @@ class FcmService
             return self::RESULT_FAILED;
         }
 
+        $message = [
+            'token' => $deviceToken,
+            'notification' => [
+                'title' => $title,
+                'body' => $body,
+            ],
+            'android' => [
+                'priority' => 'high',
+                'notification' => [
+                    'channel_id' => 'cashflow_alerts_v2',
+                    'sound' => 'default',
+                ],
+            ],
+        ];
+
+        $stringData = $this->stringData($data);
+        if ($stringData !== []) {
+            $message['data'] = $stringData;
+        }
+
         $response = Http::withToken($accessToken)
             ->acceptJson()
             ->timeout(15)
             ->post(
                 "https://fcm.googleapis.com/v1/projects/{$credentials['project_id']}/messages:send",
-                [
-                    'message' => [
-                        'token' => $deviceToken,
-                        'notification' => [
-                            'title' => $title,
-                            'body' => $body,
-                        ],
-                        'data' => $this->stringData($data),
-                        'android' => [
-                            'priority' => 'high',
-                            'notification' => [
-                                'channel_id' => 'cashflow_alerts_v2',
-                                'sound' => 'default',
-                            ],
-                        ],
-                    ],
-                ]
+                ['message' => $message]
             );
 
         if ($response->successful()) {

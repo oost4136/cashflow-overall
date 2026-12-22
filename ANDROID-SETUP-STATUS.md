@@ -1,6 +1,21 @@
 # Android Setup Status (handoff)
 
-Last updated: 2026-12-03
+Last updated: 2026-12-21
+
+## Update 2026-12-21 — deployment verified (Step 3/11 complete)
+- Production API is live on both hostnames: `https://app.cashflow.oyinoost.com.ng/api/v1/health` and
+  `https://cashflow.oyinoost.com.ng/api/v1/health` both return `status: ok`.
+- Cron jobs confirmed done on cPanel (direct artisan commands, not `schedule:run`).
+- On-device verification on TECNO KI5k (connected via USB):
+  - Logged in successfully against the production API (shared DB confirmed).
+  - Web test email from Admin → Settings arrives.
+  - FCM push verified end-to-end on production: notification appeared on the phone.
+- Production FCM setup completed: `storage/firebase-service-account.json` uploaded outside `public/`,
+  `FCM_CREDENTIALS_PATH` set in production `.env`, config cache rebuilt.
+- Fixed `app/Services/FcmService.php`: FCM HTTP v1 rejects an empty `data` array
+  (`Cannot bind a list to map for field 'data'`), so `data` is now omitted when empty. Deployed to production.
+- Temporary `public/push-test.php` was deleted after verification.
+- Debug APK on phone was rebuilt to point at production API; repo `build.gradle.kts` debug URL restored to local.
 
 ## Decisions locked
 - Application ID: `com.cashflow.circle`
@@ -57,8 +72,9 @@ Last updated: 2026-12-03
 - Non-blocking build warnings:
   - Unable to strip `libandroidx.graphics.path.so`, `libdatastore_shared_counter.so`
 
-## Stopping point (updated 2026-12-03)
-- Steps 1 (Android build) and 2 (FCM push) are complete and verified. Step 3 (deployment) is in progress.
+## Stopping point (updated 2026-12-21)
+- Steps 1 (Android build), 2 (FCM push), and 3 (deployment) are complete and verified end-to-end.
+- Only open item: build a signed release APK/AAB (needs a keystore; none exists in the repo yet).
 - Deploy bundle: `C:\Users\HP\Desktop\cashflow\cashflow-app-deploy.zip`.
 - The bundle is a full Laravel install with compiled `public/build`, `vendor/`, and a pre-filled
   `.env.production` (new APP_KEY, Brevo + VAPID keys; DB/admin/FCM placeholders).
@@ -110,11 +126,19 @@ Last updated: 2026-12-03
   avoid `-wipe-data` unless more space is freed.
 - Do not rely on editing `disk.dataPartition.size` in AVD `config.ini`; emulator resets it to `6442450944` on launch.
 
+## Release signing (2026-12-21)
+- Generated a new self-signed release keystore: `mobile-android/release-keystore.jks` (alias `cashflow-release`,
+  RSA 2048, validity 10,000 days) and git-ignored `mobile-android/keystore.properties`.
+- **Back up both files securely.** Losing them prevents future signed updates with the same identity.
+- Signed builds succeeded:
+  - `mobile-android/app/build/outputs/apk/release/app-release.apk` (~15 MB)
+  - `mobile-android/app/build/outputs/bundle/release/app-release.aab` (~15 MB)
+- Release build points at production API (`https://app.cashflow.oyinoost.com.ng/api/v1/`).
+- Not yet uploaded to Play Store; install the APK on-device to smoke-test if desired.
+
 ## Still open
-- Deploy the shared install to Truehost (see `docs/09-api-subdomain-deployment.md`) and verify `/api/v1/health`.
-- Point both hostnames at `public_html/cashflow-app/public`, add the FCM key to production `.env`,
-  replace the cron entries, and rebuild a signed release APK.
-- Crashlytics is not configured; FCM is wired end-to-end in code.
+- Crashlytics is not configured; FCM is wired end-to-end and verified on production.
+- Remove old `public_html/cashflow` + old DB after the new install is fully accepted (rollback kept for now).
 
 ## FCM verified (2026-12-02)
 - Firebase project `cashflow-circle`, package `com.cashflow.circle`.
