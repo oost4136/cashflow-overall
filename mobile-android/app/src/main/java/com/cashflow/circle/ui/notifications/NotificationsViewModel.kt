@@ -66,7 +66,7 @@ class NotificationsViewModel @Inject constructor(
             when (val result = repository.refresh()) {
                 is NotificationResult.Success -> Unit
                 NotificationResult.Offline -> _error.value = "You're offline. Showing saved notifications."
-                NotificationResult.SignedOut -> authRepository.logout()
+                NotificationResult.SignedOut -> authRepository.handleSessionExpired()
                 is NotificationResult.Failure -> _error.value = result.message
             }
             _isLoading.value = false
@@ -132,7 +132,7 @@ class NotificationsViewModel @Inject constructor(
 
                 ProfileResult.SignedOut -> {
                     _preferences.value = current.copy(isSaving = false)
-                    authRepository.logout()
+                    authRepository.handleSessionExpired()
                 }
 
                 is ProfileResult.Failure -> {
@@ -143,3 +143,4 @@ class NotificationsViewModel @Inject constructor(
         }
     }
 }
+

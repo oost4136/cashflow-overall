@@ -10,17 +10,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -31,6 +36,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
+    var showLogoutConfirm by remember { mutableStateOf(false) }
     val avatarLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) viewModel.uploadAvatar(uri)
     }
@@ -218,14 +224,45 @@ fun ProfileScreen(
             }
 
             item {
+                SectionCard("Notification preferences") {
+                    PreferenceRow("Payment reminders", state.paymentReminder) { viewModel.onPreferenceChange("paymentReminder", it) }
+                    PreferenceRow("Overdue payment alerts", state.paymentOverdue) { viewModel.onPreferenceChange("paymentOverdue", it) }
+                    PreferenceRow("Payout ready", state.payoutReady) { viewModel.onPreferenceChange("payoutReady", it) }
+                    PreferenceRow("Penalty applied", state.penaltyApplied) { viewModel.onPreferenceChange("penaltyApplied", it) }
+                    Button(
+                        onClick = viewModel::saveNotificationPreferences,
+                        enabled = !state.isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Save notification preferences") }
+                }
+            }
+
+            item {
                 SectionCard("Account") {
                     Button(
-                        onClick = viewModel::logout,
+                        onClick = { showLogoutConfirm = true },
                         enabled = !state.isBusy,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Log out") }
                 }
             }
+        }
+
+        if (showLogoutConfirm) {
+            AlertDialog(
+                onDismissRequest = { showLogoutConfirm = false },
+                title = { Text("Log out?") },
+                text = { Text("You will need to sign in again on this device.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showLogoutConfirm = false
+                        viewModel.logout()
+                    }) { Text("Log out") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showLogoutConfirm = false }) { Text("Cancel") }
+                }
+            )
         }
     }
 }
@@ -237,5 +274,17 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             content()
         }
+    }
+}
+
+@Composable
+private fun PreferenceRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

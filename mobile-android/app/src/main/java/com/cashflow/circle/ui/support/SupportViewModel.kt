@@ -48,7 +48,7 @@ class SupportViewModel @Inject constructor(
                 SupportResult.Offline -> _uiState.value = _uiState.value.copy(
                     error = "You're offline. Please try again when connected."
                 )
-                SupportResult.SignedOut -> authRepository.logout()
+                SupportResult.SignedOut -> authRepository.handleSessionExpired()
                 is SupportResult.Failure -> _uiState.value = _uiState.value.copy(error = result.message)
             }
             _uiState.value = _uiState.value.copy(isLoading = false)
@@ -104,3 +104,4 @@ class SupportViewModel @Inject constructor(
         }
     }
 }
+

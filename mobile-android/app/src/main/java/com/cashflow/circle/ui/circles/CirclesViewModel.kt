@@ -38,6 +38,9 @@ class CirclesViewModel @Inject constructor(
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
+    private val _joinedCircleId = MutableStateFlow<Int?>(null)
+    val joinedCircleId: StateFlow<Int?> = _joinedCircleId.asStateFlow()
+
     init {
         load()
     }
@@ -53,7 +56,7 @@ class CirclesViewModel @Inject constructor(
             when (val result = repository.refreshCircles()) {
                 CircleListResult.Success -> Unit
                 CircleListResult.Offline -> _message.value = "You're offline. Showing saved circles."
-                CircleListResult.SignedOut -> authRepository.logout()
+                CircleListResult.SignedOut -> authRepository.handleSessionExpired()
                 is CircleListResult.Failure -> _message.value = result.message
             }
             _isLoading.value = false
@@ -65,12 +68,21 @@ class CirclesViewModel @Inject constructor(
             _isLoading.value = true
             _message.value = null
             when (val result = repository.join(circleId)) {
-                is CircleActionResult.Success -> _message.value = result.message ?: "You joined the circle."
+                is CircleActionResult.Success -> {
+                    _message.value = result.message ?: "You joined the circle."
+                    _tab.value = CircleTab.MINE
+                    _joinedCircleId.value = circleId
+                }
                 CircleActionResult.Offline -> _message.value = "You're offline. Connect to the internet and try again."
-                CircleActionResult.SignedOut -> authRepository.logout()
+                CircleActionResult.SignedOut -> authRepository.handleSessionExpired()
                 is CircleActionResult.Failure -> _message.value = result.message
             }
             _isLoading.value = false
         }
     }
+
+    fun consumeJoinedCircle() {
+        _joinedCircleId.value = null
+    }
 }
+

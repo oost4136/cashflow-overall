@@ -29,6 +29,9 @@ class AuthRepository @Inject constructor(
     private val _state = MutableStateFlow<AuthState>(AuthState.Loading)
     val state: StateFlow<AuthState> = _state.asStateFlow()
 
+    private val _sessionNotice = MutableStateFlow<String?>(null)
+    val sessionNotice: StateFlow<String?> = _sessionNotice.asStateFlow()
+
     private var restored = false
 
     suspend fun restoreSession() {
@@ -100,6 +103,17 @@ class AuthRepository @Inject constructor(
         }
         clearSession()
         _state.value = AuthState.SignedOut
+    }
+
+    suspend fun handleSessionExpired() {
+        if (_state.value !is AuthState.SignedIn) return
+        clearSession()
+        _sessionNotice.value = "Your session expired. Please sign in again."
+        _state.value = AuthState.SignedOut
+    }
+
+    fun clearSessionNotice() {
+        _sessionNotice.value = null
     }
 
     fun cancelTwoFactor() {

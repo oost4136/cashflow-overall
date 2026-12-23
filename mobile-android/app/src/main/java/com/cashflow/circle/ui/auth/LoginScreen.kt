@@ -52,6 +52,7 @@ fun LoginScreen(viewModel: AuthViewModel, modifier: Modifier = Modifier) {
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
+    val sessionNotice by viewModel.sessionNotice.collectAsState()
 
     Box(
         modifier = modifier
@@ -103,6 +104,13 @@ fun LoginScreen(viewModel: AuthViewModel, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text("Welcome back", style = MaterialTheme.typography.titleMedium)
+                sessionNotice?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 OutlinedTextField(
                     value = login,
                     onValueChange = { login = it },

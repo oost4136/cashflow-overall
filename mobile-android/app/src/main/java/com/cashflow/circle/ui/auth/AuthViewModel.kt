@@ -18,6 +18,7 @@ class AuthViewModel @Inject constructor(
 ) : ViewModel() {
 
     val authState: StateFlow<AuthState> = authRepository.state
+    val sessionNotice: StateFlow<String?> = authRepository.sessionNotice
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -37,6 +38,7 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
+            authRepository.clearSessionNotice()
             val result = authRepository.login(login, password)
             if (result is AuthResult.Failure) _error.value = result.message
             _isLoading.value = false

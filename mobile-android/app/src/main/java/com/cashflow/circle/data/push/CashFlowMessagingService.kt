@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.cashflow.circle.MainActivity
 import com.cashflow.circle.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -34,10 +35,11 @@ class CashFlowMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(message)
         val title = message.notification?.title ?: message.data["title"] ?: "CashFlow Circle"
         val body = message.notification?.body ?: message.data["body"] ?: "You have a new notification."
-        showNotification(title, body)
+        val target = message.data["url"]
+        showNotification(title, body, target)
     }
 
-    private fun showNotification(title: String, body: String) {
+    private fun showNotification(title: String, body: String, target: String?) {
         val channelId = "cashflow_alerts_v2"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -51,17 +53,16 @@ class CashFlowMessagingService : FirebaseMessagingService() {
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
 
-        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-        val pendingIntent = if (launchIntent != null) {
-            PendingIntent.getActivity(
-                this,
-                0,
-                launchIntent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        } else {
-            null
+        val launchIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_NOTIFICATION_TARGET, target)
         }
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            (target ?: "default").hashCode(),
+            launchIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
 
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_notification)
@@ -79,5 +80,9 @@ class CashFlowMessagingService : FirebaseMessagingService() {
                 .notify(System.currentTimeMillis().toInt(), notification)
         } catch (_: SecurityException) {
         }
+    }
+
+    companion object {
+        const val EXTRA_NOTIFICATION_TARGET = "notification_target"
     }
 }

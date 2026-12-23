@@ -54,7 +54,7 @@ class CircleDetailViewModel @Inject constructor(
             when (val result = repository.refreshDetail(circleId)) {
                 CircleDetailResult.Success -> Unit
                 CircleDetailResult.Offline -> _message.value = "You're offline. Showing saved circle details."
-                CircleDetailResult.SignedOut -> authRepository.logout()
+                CircleDetailResult.SignedOut -> authRepository.handleSessionExpired()
                 is CircleDetailResult.Failure -> _message.value = result.message
             }
             _isLoading.value = false
@@ -72,3 +72,4 @@ class CircleDetailViewModel @Inject constructor(
         }
     }
 }
+

@@ -10,20 +10,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,6 +53,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CirclesScreen(
     viewModel: CirclesViewModel,
@@ -56,9 +64,22 @@ fun CirclesScreen(
     val tab by viewModel.tab.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val message by viewModel.message.collectAsState()
+    val joinedCircleId by viewModel.joinedCircleId.collectAsState()
     val circles = if (tab == CircleTab.AVAILABLE) snapshot.available else snapshot.mine
+    var pendingJoinCircle by remember { mutableStateOf<CircleDto?>(null) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    LaunchedEffect(joinedCircleId) {
+        val id = joinedCircleId ?: return@LaunchedEffect
+        onOpenCircle(id)
+        viewModel.consumeJoinedCircle()
+    }
+
+    PullToRefreshBox(
+        isRefreshing = isLoading && circles.isNotEmpty(),
+        onRefresh = viewModel::load,
+        modifier = modifier.fillMaxSize()
+    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         if (isLoading && circles.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -157,11 +178,40 @@ fun CirclesScreen(
                         circle = circle,
                         isMine = tab == CircleTab.MINE,
                         onOpen = { onOpenCircle(circle.id) },
-                        onJoin = { viewModel.join(circle.id) }
+                        onJoin = { pendingJoinCircle = circle }
                     )
                 }
             }
         }
+
+        if (pendingJoinCircle != null) {
+            val circle = pendingJoinCircle!!
+            AlertDialog(
+                onDismissRequest = { if (!isLoading) pendingJoinCircle = null },
+                title = { Text("Join this Ajo?") },
+                text = {
+                    Text(
+                        "You are about to join \"${circle.name}\".\n\n" +
+                            "Contribution: ${money(circle.contributionAmount)} per round\n" +
+                            "Hands: ${circle.slotsUsed}/${circle.maxMembers} joined\n" +
+                            "Frequency: ${circle.frequencyLabel.ifBlank { "Ajo circle" }}"
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !isLoading,
+                        onClick = {
+                            pendingJoinCircle = null
+                            viewModel.join(circle.id)
+                        }
+                    ) { Text("Join") }
+                },
+                dismissButton = {
+                    TextButton(enabled = !isLoading, onClick = { pendingJoinCircle = null }) { Text("Cancel") }
+                }
+            )
+        }
+    }
     }
 }
 

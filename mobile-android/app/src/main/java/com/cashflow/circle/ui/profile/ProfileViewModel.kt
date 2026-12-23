@@ -355,7 +355,8 @@ class ProfileViewModel @Inject constructor(
             is ProfileResult.Success -> onSuccess(result.data)
             is ProfileResult.Failure -> onError(result.message)
             ProfileResult.Offline -> onError("No internet connection. Check your connection and try again.")
-            ProfileResult.SignedOut -> authRepository.logout()
+            ProfileResult.SignedOut -> authRepository.handleSessionExpired()
         }
     }
 }
+

@@ -103,7 +103,10 @@ private val BOTTOM_ITEMS = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    notificationTarget: String? = null,
+    onNotificationHandled: () -> Unit = {}
+) {
     val authViewModel: AuthViewModel = hiltViewModel()
     val state by authViewModel.authState.collectAsState()
     val lockViewModel: BiometricLockViewModel = hiltViewModel()
@@ -300,6 +303,12 @@ fun AppNavigation() {
                     }
                 }
             }
+            HandleNotificationTarget(
+                target = notificationTarget,
+                signedIn = signedIn,
+                navController = navController,
+                onHandled = onNotificationHandled
+            )
             SyncAuthDestination(navController, state)
         }
     }
@@ -317,13 +326,64 @@ private fun titleFor(route: String?): String = when {
 }
 
 @Composable
-private fun SyncAuthDestination(navController: NavHostController, state: AuthState) {
-    LaunchedEffect(state) {
+private fun HandleNotificationTarget(
+    target: String?,
+    signedIn: Boolean,
+    navController: NavHostController,
+    onHandled: () -> Unit
+) {
+    LaunchedEffect(target, signedIn) {
+        if (target == null) return@LaunchedEffect
+        if (!signedIn) return@LaunchedEffect
+        val destination = notificationDestination(target)
+        if (destination != null) {
+            navController.navigate(destination) {
+                popUpTo(HOME) { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+        onHandled()
+    }
+}
+
+private fun notificationDestination(target: String): String? {
+    val normalized = target.trim().lowercase()
+    if (normalized.isBlank()) return null
+    val path = normalized.substringBefore('?').substringBefore('#')
+    val circleId = path
+        .removePrefix("/circles/")
+        .takeIf { path.startsWith("/circles/") }
+        ?.substringBefore('/')
+        ?.toIntOrNull()
+        ?: path.removePrefix("/circle/")
+            .takeIf { path.startsWith("/circle/") }
+            ?.substringBefore('/')
+            ?.toIntOrNull()
+    return when {
+        circleId != null && circleId > 0 -> "circle/$circleId"
+        path == "/wallet" || path.startsWith("/wallet/") -> WALLET
+        path == "/circles" -> CIRCLES
+        path == "/notifications" || path.startsWith("/notifications/") -> NOTIFICATIONS
+        path == "/profile" || path.startsWith("/profile/") -> PROFILE
+        path == "/support" || path.startsWith("/support/") -> SUPPORT
+        path == "/dashboard" || path == "/" -> HOME
+        else -> null
+    }
+}
+
+@Composable
+private fun SyncAuthDestination(
+    navController: NavHostController,
+    state: AuthState,
+    pendingNotificationTarget: String? = null
+) {
+    LaunchedEffect(state, pendingNotificationTarget) {
         val current = navController.currentDestination?.route
         when (state) {
             is AuthState.SignedIn -> {
-                if (current != HOME) {
-                    navController.navigate(HOME) {
+                val targetDestination = pendingNotificationTarget?.let { notificationDestination(it) }
+                if (current == LOGIN || current == TWO_FACTOR || current == null) {
+                    navController.navigate(targetDestination ?: HOME) {
                         popUpTo(AUTH_GRAPH) { inclusive = true }
                         launchSingleTop = true
                     }

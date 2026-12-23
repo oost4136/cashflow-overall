@@ -73,7 +73,7 @@ class HomeViewModel @Inject constructor(
                         _error.value = "You're offline. Connect to load your dashboard."
                     }
                 }
-                DashboardResult.SignedOut -> authRepository.logout()
+                DashboardResult.SignedOut -> authRepository.handleSessionExpired()
                 is DashboardResult.Failure -> _error.value = result.message
             }
             _isLoading.value = false
@@ -88,3 +88,4 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { authRepository.logout() }
     }
 }
+

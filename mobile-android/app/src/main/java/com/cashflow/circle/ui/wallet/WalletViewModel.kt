@@ -72,7 +72,7 @@ class WalletViewModel @Inject constructor(
             when (val result = repository.refresh()) {
                 WalletResult.Success -> Unit
                 WalletResult.Offline -> _error.value = "You're offline. Showing saved wallet details."
-                WalletResult.SignedOut -> authRepository.logout()
+                WalletResult.SignedOut -> authRepository.handleSessionExpired()
                 is WalletResult.Failure -> _error.value = result.message
             }
             _isLoading.value = false
@@ -80,6 +80,7 @@ class WalletViewModel @Inject constructor(
     }
 
     fun loadActions() {
+        if (_actions.value.isBusy) return
         viewModelScope.launch {
             _actions.value = _actions.value.copy(isBusy = true, error = null)
             when (val result = actionsRepository.fundOptions()) {
@@ -93,7 +94,7 @@ class WalletViewModel @Inject constructor(
                 WalletActionResult.Offline -> _actions.value = _actions.value.copy(
                     error = "You're offline. Wallet actions are unavailable."
                 )
-                WalletActionResult.SignedOut -> authRepository.logout()
+                WalletActionResult.SignedOut -> authRepository.handleSessionExpired()
             }
             when (val result = actionsRepository.bankAccounts()) {
                 is WalletActionResult.Success -> {
@@ -107,7 +108,7 @@ class WalletViewModel @Inject constructor(
                 WalletActionResult.Offline -> _actions.value = _actions.value.copy(
                     error = "You're offline. Wallet actions are unavailable."
                 )
-                WalletActionResult.SignedOut -> authRepository.logout()
+                WalletActionResult.SignedOut -> authRepository.handleSessionExpired()
             }
             _actions.value = _actions.value.copy(isBusy = false)
         }
@@ -142,7 +143,7 @@ class WalletViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            setActions { copy(isBusy = true, error = null, success = null) }
+            if (!beginAction()) return@launch
             handleResult(
                 actionsRepository.fund(amount, paymentAccountId, state.fundReference),
                 onSuccess = { response ->
@@ -174,7 +175,7 @@ class WalletViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            setActions { copy(isBusy = true, error = null, success = null) }
+            if (!beginAction()) return@launch
             handleResult(
                 actionsRepository.withdraw(amount, bankAccountId),
                 onSuccess = { response ->
@@ -202,7 +203,7 @@ class WalletViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            setActions { copy(isBusy = true, error = null, success = null) }
+            if (!beginAction()) return@launch
             handleResult(
                 actionsRepository.addBankAccount(bankName, accountName, accountNumber),
                 onSuccess = { message ->
@@ -224,7 +225,7 @@ class WalletViewModel @Inject constructor(
 
     fun setDefaultBankAccount(id: Int) {
         viewModelScope.launch {
-            setActions { copy(isBusy = true, error = null, success = null) }
+            if (!beginAction()) return@launch
             handleResult(
                 actionsRepository.setDefaultBankAccount(id),
                 onSuccess = { message ->
@@ -238,7 +239,7 @@ class WalletViewModel @Inject constructor(
 
     fun deleteBankAccount(id: Int) {
         viewModelScope.launch {
-            setActions { copy(isBusy = true, error = null, success = null) }
+            if (!beginAction()) return@launch
             handleResult(
                 actionsRepository.deleteBankAccount(id),
                 onSuccess = { message ->
@@ -276,7 +277,7 @@ class WalletViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            setActions { copy(isBusy = true, error = null, success = null) }
+            if (!beginAction()) return@launch
             handleResult(
                 actionsRepository.depositSafelock(amount, lockPeriod),
                 onSuccess = ::completeSavingsAction,
@@ -298,7 +299,7 @@ class WalletViewModel @Inject constructor(
     ) {
         val amount = validSavingsAmount() ?: return
         viewModelScope.launch {
-            setActions { copy(isBusy = true, error = null, success = null) }
+            if (!beginAction()) return@launch
             handleResult(
                 action(amount),
                 onSuccess = ::completeSavingsAction,
@@ -318,7 +319,7 @@ class WalletViewModel @Inject constructor(
         }
         val name = state.goalName.takeIf { it.isNotBlank() }
         viewModelScope.launch {
-            setActions { copy(isBusy = true, error = null, success = null) }
+            if (!beginAction()) return@launch
             handleResult(
                 action(name, amount),
                 onSuccess = ::completeSavingsAction,
@@ -349,6 +350,12 @@ class WalletViewModel @Inject constructor(
         load()
     }
 
+    private fun beginAction(): Boolean {
+        if (_actions.value.isBusy) return false
+        _actions.value = _actions.value.copy(isBusy = true, error = null, success = null)
+        return true
+    }
+
     private fun setActions(transform: WalletActionsUiState.() -> WalletActionsUiState) {
         _actions.value = _actions.value.transform()
     }
@@ -362,7 +369,8 @@ class WalletViewModel @Inject constructor(
             is WalletActionResult.Success -> onSuccess(result.data)
             is WalletActionResult.Failure -> onError(result.message)
             WalletActionResult.Offline -> onError("No internet connection. Check your connection and try again.")
-            WalletActionResult.SignedOut -> authRepository.logout()
+            WalletActionResult.SignedOut -> authRepository.handleSessionExpired()
         }
     }
 }
+

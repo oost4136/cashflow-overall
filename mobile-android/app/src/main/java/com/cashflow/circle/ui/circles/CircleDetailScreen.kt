@@ -17,11 +17,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,6 +53,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CircleDetailScreen(
     viewModel: CircleDetailViewModel,
@@ -61,7 +64,12 @@ fun CircleDetailScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val message by viewModel.message.collectAsState()
 
-    Column(modifier = modifier.fillMaxSize()) {
+    PullToRefreshBox(
+        isRefreshing = isLoading && snapshot.detail != null,
+        onRefresh = viewModel::load,
+        modifier = modifier.fillMaxSize()
+    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         if (isLoading && snapshot.detail == null) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -439,6 +447,7 @@ fun CircleDetailScreen(
                 }
             }
         }
+    }
     }
 }
 
