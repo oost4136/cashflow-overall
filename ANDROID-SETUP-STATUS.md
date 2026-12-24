@@ -1,9 +1,14 @@
 # Android Setup Status (handoff)
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
+
+## Update 2026-12-24 - GitHub remote connected and pushed
+- `origin` set to `https://github.com/oost4136/cashflow-overall.git`; local `master` tracks `origin/main`.
+- All local commits (`141e078..2b16a4c`) merged with the repo's initial placeholder commit and pushed to `main`.
+- Signed release APK, `deploy/server-doctor.php`, `deploy/setup-temp.php` remain untracked locally (not pushed).
 
 ## Update 2026-12-23 - Android UX/release hardening, signed release installed
-- Local commits created (not pushed; no git remote configured):
+- Local commits created (pushed to `oost4136/cashflow-overall` `main` on 2026-12-24):
   - `42afd95` Improve Android UX, session expiry handling, and notification deep-links
   - `af1371b` Enable Android R8 shrinking and Firebase Crashlytics
 - Release hardening: `isMinifyEnabled = true`, `isShrinkResources = true`, `ndk.debugSymbolLevel = "SYMBOL_TABLE"`,
@@ -163,7 +168,7 @@ Last updated: 2026-12-23
 ## Still open
 - Verify Crashlytics is enabled in Firebase Console and confirm a test event arrives (code + mapping upload done).
 - Remove old `public_html/cashflow` + old DB after the new install is fully accepted (rollback kept for now).
-- No git remote is configured; local commits are not pushed.
+- Git remote `origin` (`oost4136/cashflow-overall`) is connected and pushed to `main`; commit/push any new work explicitly.
 
 ## FCM verified (2026-12-02)
 - Firebase project `cashflow-circle`, package `com.cashflow.circle`.
