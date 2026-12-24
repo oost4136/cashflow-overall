@@ -1,8 +1,32 @@
 # Android Setup Status (handoff)
 
-Last updated: 2026-12-21
+Last updated: 2026-12-23
 
-## Update 2026-12-21 — deployment verified (Step 3/11 complete)
+## Update 2026-12-23 - Android UX/release hardening, signed release installed
+- Local commits created (not pushed; no git remote configured):
+  - `42afd95` Improve Android UX, session expiry handling, and notification deep-links
+  - `af1371b` Enable Android R8 shrinking and Firebase Crashlytics
+- Release hardening: `isMinifyEnabled = true`, `isShrinkResources = true`, `ndk.debugSymbolLevel = "SYMBOL_TABLE"`,
+  Crashlytics plugin (3.0.3) + `firebase-crashlytics` dependency applied only when `google-services.json` exists,
+  ProGuard keeps added for `data.api`/kotlinx.serialization/Retrofit/`CashFlowMessagingService`.
+  `:app:assembleRelease` succeeded; `uploadCrashlyticsMappingFileRelease` succeeded.
+- UX fixes on the signed release installed on TECNO KI5k (`105453737R145229`):
+  - Profile logout confirmation dialog and notification-preferences switches + save.
+  - Join Ajo confirmation/details dialog, post-join open circle detail.
+  - Session-expired (401) one-time notice on login via `AuthRepository.handleSessionExpired()`;
+    manual logout uses `authRepository.logout()`.
+  - Push tap deep-links via `data.url` (`/wallet`, `/circles`, `/circles/{id}`, `/notifications`, `/profile`, `/support`, `/dashboard`).
+  - Pull-to-refresh on Home, Wallet, Circles, Notifications, Circle detail; duplicate-submit guard for wallet actions.
+- Crashlytics 19.4.4 verified initializing on device in the release build; no fatal exception on launch.
+  Firebase Console confirmation (Crashlytics enabled + test event) still needs to be done manually.
+- Shareable APK `CashFlowCircle-v1.1-release.apk` replaced with the current signed R8 release (3.6 MB,
+  SHA-256 matches `mobile-android/app/build/outputs/apk/release/app-release.apk`).
+- Release keystore/backups: repo copy `mobile-android/release-keystore.jks` + `keystore.properties` (git-ignored);
+  backup copy outside repo at `C:\Users\HP\Documents\CashFlowCircle-release-keys\`. Also store a copy in a
+  password manager / encrypted external drive.
+- `.env.example` left as `MAIL_MAILER=smtp` to match production `.env`; `deploy/*` helper scripts and the APK remain untracked.
+
+## Update 2026-12-21 - deployment verified (Step 3/11 complete)
 - Production API is live on both hostnames: `https://app.cashflow.oyinoost.com.ng/api/v1/health` and
   `https://cashflow.oyinoost.com.ng/api/v1/health` both return `status: ok`.
 - Cron jobs confirmed done on cPanel (direct artisan commands, not `schedule:run`).
@@ -137,8 +161,9 @@ Last updated: 2026-12-21
 - Not yet uploaded to Play Store; install the APK on-device to smoke-test if desired.
 
 ## Still open
-- Crashlytics is not configured; FCM is wired end-to-end and verified on production.
+- Verify Crashlytics is enabled in Firebase Console and confirm a test event arrives (code + mapping upload done).
 - Remove old `public_html/cashflow` + old DB after the new install is fully accepted (rollback kept for now).
+- No git remote is configured; local commits are not pushed.
 
 ## FCM verified (2026-12-02)
 - Firebase project `cashflow-circle`, package `com.cashflow.circle`.
