@@ -1,8 +1,6 @@
 node_modules/
 /vendor/
-.env
 .env.backup
-.env.production
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml
@@ -11,7 +9,6 @@ npm-debug.log
 yarn-error.log
 /.fleet
 /.idea
-/.vscode
 
 # Archives / ad-hoc deployment bundles
 *.zip
@@ -57,3 +54,4 @@ mobile-android/app/google-services.json
 # Firebase service account (secret)
 /storage/firebase-service-account.json
 /storage/*.json
+config.bat

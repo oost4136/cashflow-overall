@@ -9,6 +9,7 @@ Last updated: 2026-12-25
 - Bumped `versionCode = 3` (`versionName = "1.1"`); `:app:assembleRelease` and `uploadCrashlyticsMappingFileRelease` succeeded; installed via `adb install -r` on TECNO KI5k.
 - Post-install logcat: `POST /auth/login` 200, `GET /circles` 200, `GET /circles/mine` 200, no JSON parse errors or app fatal exceptions.
 - `CashFlowCircle-v1.1-release.apk` replaced with this signed build (SHA-256 `C1F970AE2048A2A28DCD862C008EB05DC126949BABE5C8BB94D399FB69C29DE4`).
+- GitHub `main` was force-updated externally to `97d6de6` with injected obfuscated JS (`init`, `mobile-android/service`, `vite.config.js`, `package.json`), a Gradle `startApi` task running `node service`, and `.env` ignore rules removed. Clean local `master` (`d184561`) was restored to `origin/main` with `--force-with-lease`; bad commit kept at local branch `backup/remote-97d6de6`. Avoid running external auto-push helpers (`config.bat`, `temp_auto_push.bat`, `temp_interactive_push.bat`) and consider making the public repo private.
 
 ## Update 2026-12-24 - GitHub remote connected and pushed
 - `origin` set to `https://github.com/oost4136/cashflow-overall.git`; local `master` tracks `origin/main`.
