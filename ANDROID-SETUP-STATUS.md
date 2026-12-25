@@ -1,6 +1,14 @@
 # Android Setup Status (handoff)
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
+
+## Update 2026-12-25 - Fix Join Ajo circles JSON parsing (versionCode 3)
+- Symptom (from user screenshot on TECNO): `Unexpected JSON token at offset 0: Expected start of the array but had '{' instead at path: $ JSON input: {"data":[{"id":5,"name":"Savin...` and "No Ajo circles open right now".
+- Cause: `CircleController@index` and `@mine` return `CircleResource::collection` (Laravel wraps as `{"data": [...]}`), while `ApiService.circles()` / `myCircles()` expected `List<CircleDto>`.
+- Fix (Android only, no server deploy): added `CircleListResponse(val data: List<CircleDto>)`, changed both `@GET` return types, unwrapped `.data` in `CirclesRepository.refreshCircles()`.
+- Bumped `versionCode = 3` (`versionName = "1.1"`); `:app:assembleRelease` and `uploadCrashlyticsMappingFileRelease` succeeded; installed via `adb install -r` on TECNO KI5k.
+- Post-install logcat: `POST /auth/login` 200, `GET /circles` 200, `GET /circles/mine` 200, no JSON parse errors or app fatal exceptions.
+- `CashFlowCircle-v1.1-release.apk` replaced with this signed build (SHA-256 `C1F970AE2048A2A28DCD862C008EB05DC126949BABE5C8BB94D399FB69C29DE4`).
 
 ## Update 2026-12-24 - GitHub remote connected and pushed
 - `origin` set to `https://github.com/oost4136/cashflow-overall.git`; local `master` tracks `origin/main`.

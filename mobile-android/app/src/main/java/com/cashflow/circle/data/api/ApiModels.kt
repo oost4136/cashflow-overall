@@ -453,6 +453,11 @@ data class PayCircleResponse(
 )
 
 @Serializable
+data class CircleListResponse(
+    val data: List<CircleDto> = emptyList()
+)
+
+@Serializable
 data class CirclesSnapshot(
     val available: List<CircleDto> = emptyList(),
     val mine: List<CircleDto> = emptyList()

@@ -141,10 +141,10 @@ interface ApiService {
     suspend fun setAssetSavingsGoal(@Body request: SavingsGoalRequest): SavingsActionResponse
 
     @GET("circles")
-    suspend fun circles(): List<CircleDto>
+    suspend fun circles(): CircleListResponse
 
     @GET("circles/mine")
-    suspend fun myCircles(): List<CircleDto>
+    suspend fun myCircles(): CircleListResponse
 
     @GET("circles/{circle}")
     suspend fun circle(@Path("circle") circleId: Int): CircleDetailResponse

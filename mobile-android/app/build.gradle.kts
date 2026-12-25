@@ -31,7 +31,7 @@ android {
         applicationId = "com.cashflow.circle"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = "1.1"
 
         buildConfigField("String", "API_BASE_URL", "\"https://app.cashflow.oyinoost.com.ng/api/v1/\"")

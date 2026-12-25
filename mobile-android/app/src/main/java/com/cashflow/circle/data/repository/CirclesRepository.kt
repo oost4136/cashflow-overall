@@ -72,7 +72,10 @@ class CirclesRepository @Inject constructor(
         if (token.isNullOrBlank()) return CircleListResult.SignedOut
         authInterceptor.token = token
         return try {
-            val snapshot = CirclesSnapshot(available = api.circles(), mine = api.myCircles())
+            val snapshot = CirclesSnapshot(
+                available = api.circles().data,
+                mine = api.myCircles().data
+            )
             dao.upsert(CachedItem(CIRCLES_KEY, json.encodeToString(snapshot)))
             CircleListResult.Success
         } catch (error: CancellationException) {
